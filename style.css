@@ -2125,3 +2125,16 @@ header, section, footer, .hero, nav {
     position: relative;
     z-index: 1;
 }      /* 2064 */
+
+/* ==========================================
+   COLORFUL SMOKE CURSOR & TOUCH EFFECT
+========================================== */
+#smokeCanvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    z-index: 9998;
+    pointer-events: none;
+}
