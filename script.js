@@ -523,179 +523,106 @@ window.closeProjectModal = closeProjectModal;
 window.nextModalSlide = nextModalSlide;
 window.prevModalSlide = prevModalSlide;
 
-/* ==========================================================
-   6. VANILLA D3.JS WIREFRAME DOTTED GLOBE (DEFERRED & OPTIMIZED)
-========================================================== */
-window.deferredInitGlobe = function() {
-    const canvas = document.getElementById("globeCanvas");
-    if (!canvas || typeof d3 === "undefined") return;
+ /* ==========================================
+   COLORFUL SMOKE TRAIL (MOUSE + MOBILE TOUCH)
+========================================== */
+document.addEventListener("DOMContentLoaded", () => {
+    const smokeCanvas = document.getElementById("smokeCanvas");
+    if (!smokeCanvas) return;
 
-    const context = canvas.getContext("2d");
-    if (!context) return;
+    const sCtx = smokeCanvas.getContext("2d");
 
-    const size = Math.min(440, window.innerWidth - 60);
-    const radius = size / 2.3;
-    const dpr = window.devicePixelRatio || 1;
-
-    canvas.width = size * dpr;
-    canvas.height = size * dpr;
-    canvas.style.width = `${size}px`;
-    canvas.style.height = `${size}px`;
-    context.scale(dpr, dpr);
-
-    const projection = d3.geoOrthographic()
-        .scale(radius)
-        .translate([size / 2, size / 2])
-        .clipAngle(90);
-
-    const path = d3.geoPath().projection(projection).context(context);
-
-    function pointInPolygon(point, polygon) {
-        const [x, y] = point;
-        let inside = false;
-        for (let i = 0, j = polygon.length - 1; i < polygon.length; j = i++) {
-            const [xi, yi] = polygon[i];
-            const [xj, yj] = polygon[j];
-            if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) {
-                inside = !inside;
-            }
-        }
-        return inside;
+    function resizeSmokeCanvas() {
+        smokeCanvas.width = window.innerWidth;
+        smokeCanvas.height = window.innerHeight;
     }
+    resizeSmokeCanvas();
+    window.addEventListener("resize", resizeSmokeCanvas);
 
-    function pointInFeature(point, feature) {
-        const geom = feature.geometry;
-        if (geom.type === "Polygon") {
-            if (!pointInPolygon(point, geom.coordinates[0])) return false;
-            for (let i = 1; i < geom.coordinates.length; i++) {
-                if (pointInPolygon(point, geom.coordinates[i])) return false;
-            }
-            return true;
-        } else if (geom.type === "MultiPolygon") {
-            for (const poly of geom.coordinates) {
-                if (pointInPolygon(point, poly[0])) {
-                    let inHole = false;
-                    for (let i = 1; i < poly.length; i++) {
-                        if (pointInPolygon(point, poly[i])) { inHole = true; break; }
-                    }
-                    if (!inHole) return true;
-                }
-            }
+    const particles = [];
+    let hue = 180; // Cyan/Blue tho start ayyi rainbow colors maruthundhi
+
+    class SmokeParticle {
+        constructor(x, y, hueVal) {
+            this.x = x;
+            this.y = y;
+            this.size = Math.random() * 16 + 10; // Soft smoke puff size
+            this.speedX = (Math.random() - 0.5) * 2.2; // Sideways drift
+            this.speedY = (Math.random() - 0.8) * 2.2 - 0.6; // Smoke laga paiki lechuthundhi
+            this.hue = hueVal;
+            this.alpha = 0.38; // Soft transparency
+            this.decay = Math.random() * 0.008 + 0.006; // Mellega karigipovadaniki
+            this.growth = Math.random() * 0.65 + 0.45; // Smoke laga peddhaga avvadaniki
         }
-        return false;
-    }
 
-    function generateDots(feature, spacing = 20) {
-        const dots = [];
-        const [[minLng, minLat], [maxLng, maxLat]] = d3.geoBounds(feature);
-        const step = spacing * 0.1;
-        for (let lng = minLng; lng <= maxLng; lng += step) {
-            for (let lat = minLat; lat <= maxLat; lat += step) {
-                const pt = [lng, lat];
-                if (pointInFeature(pt, feature)) dots.push(pt);
-            }
+        update() {
+            this.x += this.speedX;
+            this.y += this.speedY;
+            this.size += this.growth;
+            this.alpha -= this.decay;
         }
-        return dots;
-    }
 
-    const allDots = [];
-    let landData = null;
+        draw() {
+            if (this.alpha <= 0) return;
+            sCtx.save();
+            // Radial gradient tho hard circles lekunda soft smoke cloud vastundhi
+            const gradient = sCtx.createRadialGradient(
+                this.x, this.y, 0,
+                this.x, this.y, this.size
+            );
+            gradient.addColorStop(0, `hsla(${this.hue}, 95%, 55%, ${this.alpha})`);
+            gradient.addColorStop(0.5, `hsla(${(this.hue + 30) % 360}, 90%, 60%, ${this.alpha * 0.5})`);
+            gradient.addColorStop(1, `hsla(${(this.hue + 60) % 360}, 90%, 65%, 0)`);
 
-    function render() {
-        context.clearRect(0, 0, size, size);
-        const currentScale = projection.scale();
-        const scaleFactor = currentScale / radius;
-
-        context.beginPath();
-        context.arc(size / 2, size / 2, currentScale, 0, 2 * Math.PI);
-        context.fillStyle = "#030712";
-        context.fill();
-        context.strokeStyle = "rgba(56, 189, 248, 0.45)";
-        context.lineWidth = 1.5 * scaleFactor;
-        context.stroke();
-
-        if (landData) {
-            const graticule = d3.geoGraticule();
-            context.beginPath();
-            path(graticule());
-            context.strokeStyle = "rgba(56, 189, 248, 0.18)";
-            context.lineWidth = 0.8 * scaleFactor;
-            context.stroke();
-
-            context.beginPath();
-            landData.features.forEach(f => path(f));
-            context.strokeStyle = "rgba(14, 165, 233, 0.75)";
-            context.lineWidth = 1 * scaleFactor;
-            context.stroke();
-
-            allDots.forEach(dot => {
-                const projected = projection([dot.lng, dot.lat]);
-                if (projected && projected[0] >= 0 && projected[0] <= size && projected[1] >= 0 && projected[1] <= size) {
-                    context.beginPath();
-                    context.arc(projected[0], projected[1], 1.2 * scaleFactor, 0, 2 * Math.PI);
-                    context.fillStyle = "#38bdf8";
-                    context.fill();
-                }
-            });
+            sCtx.fillStyle = gradient;
+            sCtx.beginPath();
+            sCtx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+            sCtx.fill();
+            sCtx.restore();
         }
     }
 
-    const rotation = [0, -15];
-    let autoRotate = true;
-    const rotationSpeed = 0.4;
-
-    d3.timer(() => {
-        if (autoRotate) {
-            rotation[0] += rotationSpeed;
-            projection.rotate(rotation);
-            render();
+    function spawnSmoke(x, y, count = 3) {
+        hue = (hue + 4) % 360; // Smooth ga colors change avuthuntayi
+        for (let i = 0; i < count; i++) {
+            particles.push(new SmokeParticle(x, y, hue));
         }
-    });
+    }
 
-    canvas.addEventListener("mousedown", (e) => {
-        autoRotate = false;
-        const startX = e.clientX;
-        const startY = e.clientY;
-        const startRot = [...rotation];
+    // Desktop Mouse Move
+    window.addEventListener("mousemove", (e) => {
+        spawnSmoke(e.clientX, e.clientY, 3);
+    }, { passive: true });
 
-        const onMove = (me) => {
-            const dx = me.clientX - startX;
-            const dy = me.clientY - startY;
-            rotation[0] = startRot[0] + dx * 0.4;
-            rotation[1] = Math.max(-90, Math.min(90, startRot[1] - dy * 0.4));
-            projection.rotate(rotation);
-            render();
-        };
+    // Mobile Touch Start & Touch Move (Finger drag chesthe smoke ravadaniki)
+    window.addEventListener("touchstart", (e) => {
+        if (e.touches.length > 0) {
+            spawnSmoke(e.touches[0].clientX, e.touches[0].clientY, 5);
+        }
+    }, { passive: true });
 
-        const onUp = () => {
-            document.removeEventListener("mousemove", onMove);
-            document.removeEventListener("mouseup", onUp);
-            setTimeout(() => { autoRotate = true; }, 40);
-        };
+    window.addEventListener("touchmove", (e) => {
+        if (e.touches.length > 0) {
+            spawnSmoke(e.touches[0].clientX, e.touches[0].clientY, 4);
+        }
+    }, { passive: true });
 
-        document.addEventListener("mousemove", onMove);
-        document.addEventListener("mouseup", onUp);
-    });
+    function animateSmoke() {
+        sCtx.clearRect(0, 0, smokeCanvas.width, smokeCanvas.height);
 
-    canvas.addEventListener("wheel", (e) => {
-        e.preventDefault();
-        const factor = e.deltaY > 0 ? 0.92 : 1.08;
-        projection.scale(Math.max(radius * 0.6, Math.min(radius * 2.5, projection.scale() * factor)));
-        render();
-    }, { passive: false });
+        for (let i = particles.length - 1; i >= 0; i--) {
+            particles[i].update();
+            particles[i].draw();
 
-    fetch("https://raw.githubusercontent.com/martynafford/natural-earth-geojson/refs/heads/master/110m/physical/ne_110m_land.json")
-        .then(res => res.json())
-        .then(data => {
-            landData = data;
-            landData.features.forEach(feature => {
-                const dots = generateDots(feature, 20);
-                dots.forEach(([lng, lat]) => allDots.push({ lng, lat }));
-            });
-            render();
-        })
-        .catch(err => console.error("Error loading globe map:", err));
-};
+            if (particles[i].alpha <= 0) {
+                particles.splice(i, 1);
+            }
+        }
+        requestAnimationFrame(animateSmoke);
+    }
+
+    animateSmoke();
+});
 
 /* ==========================================================
    PROJECT ACCORDION TOGGLE CONTROLLER
