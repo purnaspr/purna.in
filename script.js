@@ -12,7 +12,7 @@ function initPreloader() {
     if (skipBtn) {
         skipBtn.addEventListener("click", closePreloader);
     }
-    setTimeout(closePreloader, 3500);
+    setTimeout(closePreloader, 4200);
 }
 
 if (document.readyState === "complete") {
