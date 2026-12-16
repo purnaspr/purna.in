@@ -1,23 +1,25 @@
-/* ==========================================================
-   1. PRELOADER CONTROLLER: CLEAN, SILKY SMOOTH DISMISS
-========================================================== */
-function dismissPreloader() {
+/* ==========================================
+   PRELOADER & SKIP INTRO CONTROLLER
+========================================== */
+function initPreloader() {
     const preloader = document.getElementById("intro-preloader");
-    if (preloader && !preloader.classList.contains("fade-away")) {
+    const skipBtn = document.getElementById("skip-intro-btn");
+    if (!preloader) return;
+
+    const closePreloader = () => {
         preloader.classList.add("fade-away");
-         
-        setTimeout(() => {
-            if (window.deferredInitGlobe) {
-                window.deferredInitGlobe();
-            }
-        }, 300);
+    };
+    if (skipBtn) {
+        skipBtn.addEventListener("click", closePreloader);
     }
+    setTimeout(closePreloader, 3500);
 }
 
- 
-window.addEventListener("load", () => setTimeout(dismissPreloader, 1800));
-setTimeout(dismissPreloader, 2600);
-
+if (document.readyState === "complete") {
+    initPreloader();
+} else {
+    window.addEventListener("load", initPreloader);
+}
 /* ==========================================================
    2. DOM READY EVENTS & CORE LOGIC
 ========================================================== */
