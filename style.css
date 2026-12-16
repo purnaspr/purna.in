@@ -74,121 +74,137 @@ html, body {
     overflow-x: clip;
     transition: background-color 0.4s ease, color 0.4s ease;
 }
-
-/* ==========================================================
-   SMOOTH 60FPS HARDWARE-ACCELERATED PRELOADER (ZERO FREEZE)
-========================================================== */
-#intro-preloader { 
-    position: fixed; 
-    inset: 0; 
-    width: 100vw; 
-    height: 100vh; 
-    background: #020617; 
-    z-index: 999999 !important; 
-    display: flex; 
-    justify-content: center; 
-    align-items: center; 
-    overflow: hidden;
-    transform: translateZ(0);
-    transition: opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.6s ease;
-}
-
-#intro-preloader.fade-away { 
-    opacity: 0 !important; 
-    visibility: hidden !important; 
-    pointer-events: none !important; 
-}
-
-.preloader-devops-bg {
-    position: absolute;
+/* ==========================================
+   SKETCH-TO-3D METALLIC PRELOADER STYLING
+========================================== */
+#intro-preloader {
+    position: fixed;
     inset: 0;
-    background-image: 
-        radial-gradient(circle at 50% 50%, rgba(2, 132, 199, 0.2) 0%, transparent 60%),
-        radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.1) 0%, transparent 40%),
-        radial-gradient(circle at 80% 80%, rgba(37, 99, 235, 0.1) 0%, transparent 40%);
+    width: 100vw;
+    height: 100vh;
+    background: #F4F3F1;
+    z-index: 999999;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    transition: opacity 0.7s ease, visibility 0.7s ease;
+}
+
+#intro-preloader.fade-away {
+    opacity: 0;
+    visibility: hidden;
     pointer-events: none;
 }
 
-.intro-content {
-    position: relative;
-    z-index: 2;
+.sketch-loader-wrap {
+    width: 90%;
+    max-width: 560px;
     display: flex;
-    flex-direction: column;
-    align-items: center;
     justify-content: center;
-    text-align: center;
-    padding: 24px;
+    align-items: center;
 }
 
-.infinity-preloader-box {
-    width: 360px;
-    max-width: 85vw;
-    height: auto;
-    filter: drop-shadow(0 0 25px rgba(56, 189, 248, 0.5));
-}
-
-.devops-infinity-svg {
+.purna-logo-svg {
     width: 100%;
-    height: 100%;
+    height: auto;
     overflow: visible;
 }
 
-.inf-outer-track {
-    fill: none;
-    stroke: rgba(255, 255, 255, 0.08);
-    stroke-width: 22;
-    stroke-linecap: round;
-}
-
-.inf-glowing-beam {
-    fill: none;
-    stroke: url(#neonCyanBlue);
-    stroke-width: 24;
-    stroke-linecap: round;
-    stroke-dasharray: 220 500;
-    stroke-dashoffset: 0;
-    will-change: stroke-dashoffset;
-    animation: infinityRun 2s linear infinite;
-}
-
-@keyframes infinityRun {
-    0% { stroke-dashoffset: 720; }
-    100% { stroke-dashoffset: 0; }
-}
-
-.devops-text {
-    font-family: var(--font-heading);
-    font-size: 26px;
-    font-weight: 800;
-    fill: #FFFFFF;
-    letter-spacing: 1px;
-    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.9));
-}
-
-.intro-welcome-text {
-    margin-top: 30px;
-    font-size: 2.2rem;
+/* Text Typography */
+.svg-sketch-text,
+.svg-solid-text {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 98px;
     font-weight: 700;
-    color: #FFFFFF;
-    font-family: var(--font-heading);
-    letter-spacing: -0.5px;
-    background: linear-gradient(90deg, #FFFFFF 0%, #38BDF8 60%, #60A5FA 100%);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    animation: textPulse 2s ease-in-out infinite alternate;
+    letter-spacing: 3px;
 }
 
-.intro-welcome-sub {
-    margin-top: 8px;
-    font-size: 0.95rem;
-    color: #94A3B8;
-    font-weight: 500;
-    letter-spacing: 0.5px;
+/* Step 1: Pencil Sketch Stroke Animation */
+.svg-sketch-text {
+    fill: transparent;
+    stroke: #64748B;
+    stroke-width: 1.5px;
+    stroke-dasharray: 500;
+    stroke-dashoffset: 500;
+    animation: drawSketch 1.1s ease forwards;
 }
 
-@keyframes textPulse {
-    0% { filter: drop-shadow(0 0 10px rgba(56, 189, 248, 0.3)); transform: scale(0.98); }
-    100% { filter: drop-shadow(0 0 25px rgba(56, 189, 248, 0.8)); transform: scale(1.02); }
+.svg-sketch-line {
+    stroke: #64748B;
+    stroke-width: 2px;
+    stroke-dasharray: 350;
+    stroke-dashoffset: 350;
+    animation: drawLine 0.9s ease 0.2s forwards;
+}
+
+/* Step 2: 3D Metallic Fill Fade-In */
+.svg-solid-group {
+    opacity: 0;
+    animation: revealSolid 0.7s ease 0.85s forwards;
+}
+
+.svg-solid-text {
+    fill: url(#metallicShine);
+}
+
+.svg-solid-line {
+    stroke: url(#metallicShine);
+    stroke-width: 6px;
+    stroke-linecap: round;
+    stroke-dasharray: 350;
+    stroke-dashoffset: 350;
+    animation: drawLine 0.8s ease 0.9s forwards;
+}
+
+/* Skip Intro Button */
+.skip-intro-btn {
+    position: fixed;
+    bottom: 38px;
+    right: 38px;
+    background: transparent;
+    border: none;
+    color: #0F172A;
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    transition: transform 0.25s ease, opacity 0.25s ease;
+}
+
+.skip-intro-btn:hover {
+    transform: translateX(4px);
+    opacity: 0.75;
+}
+
+/* Keyframes */
+@keyframes drawSketch {
+    to { stroke-dashoffset: 0; }
+}
+
+@keyframes drawLine {
+    to { stroke-dashoffset: 0; }
+}
+
+@keyframes revealSolid {
+    from { opacity: 0; transform: scale(0.98); }
+    to   { opacity: 1; transform: scale(1); }
+}
+
+@media (max-width: 576px) {
+    .svg-sketch-text,
+    .svg-solid-text {
+        font-size: 84px;
+    }
+    .skip-intro-btn {
+        bottom: 24px;
+        right: 22px;
+        font-size: 0.75rem;
+    }
 }
 
 /* ==========================================================
