@@ -25,77 +25,188 @@ if (document.readyState === "complete") {
 ========================================================== */
 document.addEventListener("DOMContentLoaded", () => {
 
-    /* --- A. BACKGROUND MOVING STARS ANIMATION (DARK THEME ONLY) --- */
-    const canvas = document.getElementById('starsCanvas');
-    if (canvas) {
-        const ctx = canvas.getContext('2d');
+    /* --- A. DOT MATRIX BACKGROUND (WHITE + BLUE DOTS, MOUSE ZOOM) --- */
+    const bgCanvas = document.getElementById("dot-matrix-bg");
+    if (bgCanvas) {
+        const bgCtx = bgCanvas.getContext("2d", { alpha: false });
 
-        function resizeCanvas() {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
+        // Light theme = white bg + blue dots (like the reference), dark theme = same dots on dark bg
+        const BG_THEMES = {
+            light: { bg: [255, 255, 255], dot: [82, 141, 240] },
+            dark:  { bg: [11, 15, 25],   dot: [96, 165, 250] }
+        };
+
+        const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        let spacing = 26;
+        let cols = 0;
+        let rows = 0;
+        let offsetX = 0;
+        let offsetY = 0;
+
+        // Smoothed pointer state (mouse + touch) for the soft zoom trail
+        const pointer = { x: -9999, y: -9999, tx: -9999, ty: -9999, strength: 0, targetStrength: 0 };
+        let pointerIdleTimer = null;
+        let requestStaticRedraw = null;
+
+        // Theme colors are lerped so dark/light switching fades smoothly
+        const startsDark = document.body.classList.contains("dark-theme") || localStorage.getItem("portfolio-theme") === "dark";
+        const startPalette = startsDark ? BG_THEMES.dark : BG_THEMES.light;
+        const bgColor = [...startPalette.bg];
+        const dotColor = [...startPalette.dot];
+
+        function resizeDotMatrix() {
+            const width = window.innerWidth;
+            const height = window.innerHeight;
+            const ratio = Math.min(window.devicePixelRatio || 1, 2);
+
+            bgCanvas.width = Math.round(width * ratio);
+            bgCanvas.height = Math.round(height * ratio);
+            bgCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+            spacing = width < 640 ? 21 : width < 1024 ? 23 : 27;
+            cols = Math.ceil(width / spacing) + 1;
+            rows = Math.ceil(height / spacing) + 1;
+            offsetX = (width - (cols - 1) * spacing) / 2;
+            offsetY = (height - (rows - 1) * spacing) / 2;
         }
-        resizeCanvas();
-        window.addEventListener('resize', resizeCanvas);
+        resizeDotMatrix();
 
-        const starsArray = [];
-        const numberOfStars = 140;
+        let resizeScheduled = false;
+        window.addEventListener("resize", () => {
+            if (resizeScheduled) return;
+            resizeScheduled = true;
+            requestAnimationFrame(() => {
+                resizeScheduled = false;
+                resizeDotMatrix();
+                if (prefersReducedMotion) drawDotMatrix(0);
+            });
+        });
 
-        class Star {
-            constructor() { this.reset(); }
-            reset() {
-                this.x = Math.random() * canvas.width;
-                this.y = Math.random() * canvas.height;
-                this.size = Math.random() * 2.2 + 0.8;
-                this.speedY = Math.random() * 0.55 + 0.2;
-                this.speedX = (Math.random() - 0.5) * 0.25;
-                this.opacity = Math.random() * 0.8 + 0.2;
-                this.fadeDirection = Math.random() > 0.5 ? 0.01 : -0.01;
-            }
-            draw() {
-                const isDark = document.body.classList.contains('dark-theme');
-                if (!isDark) return;
-
-                ctx.fillStyle = `rgba(255, 255, 255, ${this.opacity})`;
-                ctx.shadowBlur = 8;
-                ctx.shadowColor = "#38BDF8";
-
-                ctx.beginPath();
-                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-                ctx.fill();
-            }
-            update() {
-                this.y -= this.speedY;
-                this.x += this.speedX;
-                this.opacity += this.fadeDirection;
-
-                if (this.opacity > 0.95 || this.opacity < 0.2) {
-                    this.fadeDirection = -this.fadeDirection;
-                }
-                if (this.y < 0) {
-                    this.y = canvas.height;
-                    this.x = Math.random() * canvas.width;
-                }
-                if (this.x < 0 || this.x > canvas.width) {
-                    this.x = Math.random() * canvas.width;
-                }
-            }
+        // Smooth wave field that decides each dot's size (0 = tiny, 1 = biggest)
+        function waveField(c, r, t) {
+            const a = Math.sin(c * 0.24 + r * 0.11 + t * 0.85);
+            const b = Math.sin(c * 0.11 - r * 0.27 - t * 0.65 + 1.9);
+            const d = Math.sin((c + r) * 0.15 + t * 0.45 + 4.2);
+            const e = Math.sin((c - r) * 0.07 - t * 0.35 + 0.6);
+            const f = a * 0.42 + b * 0.36 + d * 0.14 + e * 0.08;
+            const u = Math.min(1, Math.max(0, 0.5 + 0.9 * f));
+            return u * u * (3 - 2 * u); // smoothstep -> broad plateaus like the video
         }
 
-        for (let i = 0; i < numberOfStars; i++) {
-            starsArray.push(new Star());
-        }
+        function drawDotMatrix(t) {
+            const width = window.innerWidth;
+            const height = window.innerHeight;
 
-        function animateStars() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            if (document.body.classList.contains('dark-theme')) {
-                for (let i = 0; i < starsArray.length; i++) {
-                    starsArray[i].update();
-                    starsArray[i].draw();
+            // Fade palette toward the current theme
+            const palette = document.body.classList.contains("dark-theme") ? BG_THEMES.dark : BG_THEMES.light;
+            for (let i = 0; i < 3; i++) {
+                bgColor[i] += (palette.bg[i] - bgColor[i]) * 0.12;
+                dotColor[i] += (palette.dot[i] - dotColor[i]) * 0.12;
+            }
+
+            // Smooth pointer follow + fade out when idle
+            pointer.x += (pointer.tx - pointer.x) * 0.18;
+            pointer.y += (pointer.ty - pointer.y) * 0.18;
+            pointer.strength += (pointer.targetStrength - pointer.strength) * 0.1;
+
+            bgCtx.fillStyle = `rgb(${Math.round(bgColor[0])}, ${Math.round(bgColor[1])}, ${Math.round(bgColor[2])})`;
+            bgCtx.fillRect(0, 0, width, height);
+
+            bgCtx.fillStyle = `rgb(${Math.round(dotColor[0])}, ${Math.round(dotColor[1])}, ${Math.round(dotColor[2])})`;
+
+            const minR = spacing * 0.055;
+            const maxR = spacing * 0.25;
+            const sigma = spacing * 4.6;                // size of the zoom area around the pointer
+            const sigmaSq2 = 2 * sigma * sigma;
+            const cutoffSq = sigma * sigma * 6.5;       // ignore dots too far from the pointer
+            const zoomAmount = 0.85 * pointer.strength; // "small zoom" boost near the pointer
+            const pointerActive = pointer.strength > 0.01;
+
+            bgCtx.beginPath();
+            for (let r = 0; r < rows; r++) {
+                const cy = offsetY + r * spacing;
+                for (let c = 0; c < cols; c++) {
+                    const cx = offsetX + c * spacing;
+                    let radius = minR + (maxR - minR) * waveField(c, r, t);
+
+                    if (pointerActive) {
+                        const dx = cx - pointer.x;
+                        const dy = cy - pointer.y;
+                        const distSq = dx * dx + dy * dy;
+                        if (distSq < cutoffSq) {
+                            radius *= 1 + zoomAmount * Math.exp(-distSq / sigmaSq2);
+                        }
+                    }
+
+                    bgCtx.moveTo(cx + radius, cy);
+                    bgCtx.arc(cx, cy, radius, 0, Math.PI * 2);
                 }
             }
-            requestAnimationFrame(animateStars);
+            bgCtx.fill();
         }
-        animateStars();
+
+        // Pointer events (mouse + touch)
+        function setPointerTarget(x, y) {
+            if (pointer.strength < 0.02) {
+                // First hover: start right at the cursor (no zoom sweeping across the screen)
+                pointer.x = x;
+                pointer.y = y;
+            }
+            pointer.tx = x;
+            pointer.ty = y;
+            pointer.targetStrength = 1;
+            if (pointerIdleTimer) clearTimeout(pointerIdleTimer);
+            if (requestStaticRedraw) requestStaticRedraw();
+        }
+
+        function releasePointer(delay) {
+            if (pointerIdleTimer) clearTimeout(pointerIdleTimer);
+            pointerIdleTimer = setTimeout(() => {
+                pointer.targetStrength = 0;
+                if (requestStaticRedraw) requestStaticRedraw();
+            }, delay);
+        }
+
+        window.addEventListener("mousemove", (e) => {
+            setPointerTarget(e.clientX, e.clientY);
+        }, { passive: true });
+
+        document.documentElement.addEventListener("mouseleave", () => releasePointer(0));
+
+        window.addEventListener("touchstart", (e) => {
+            if (e.touches.length) setPointerTarget(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+
+        window.addEventListener("touchmove", (e) => {
+            if (e.touches.length) setPointerTarget(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+
+        window.addEventListener("touchend", () => releasePointer(700), { passive: true });
+        window.addEventListener("touchcancel", () => releasePointer(0), { passive: true });
+
+        if (prefersReducedMotion) {
+            // Static dots (still zoom with the pointer) but no continuous wave animation
+            let staticScheduled = false;
+            requestStaticRedraw = () => {
+                if (staticScheduled) return;
+                staticScheduled = true;
+                requestAnimationFrame(() => {
+                    staticScheduled = false;
+                    drawDotMatrix(0);
+                });
+            };
+            drawDotMatrix(0);
+            new MutationObserver(requestStaticRedraw).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+        } else {
+            function animateDotMatrix(now) {
+                if (!document.hidden) {
+                    drawDotMatrix(now * 0.001);
+                }
+                requestAnimationFrame(animateDotMatrix);
+            }
+            requestAnimationFrame(animateDotMatrix);
+        }
     }
 
     /* --- B. DARK / LIGHT THEME TOGGLE CONTROLLER --- */
@@ -522,107 +633,6 @@ window.openProjectModal = openProjectModal;
 window.closeProjectModal = closeProjectModal;
 window.nextModalSlide = nextModalSlide;
 window.prevModalSlide = prevModalSlide;
-
- /* ==========================================
-   COLORFUL SMOKE TRAIL (MOUSE + MOBILE TOUCH)
-========================================== */
-document.addEventListener("DOMContentLoaded", () => {
-    const smokeCanvas = document.getElementById("smokeCanvas");
-    if (!smokeCanvas) return;
-
-    const sCtx = smokeCanvas.getContext("2d");
-
-    function resizeSmokeCanvas() {
-        smokeCanvas.width = window.innerWidth;
-        smokeCanvas.height = window.innerHeight;
-    }
-    resizeSmokeCanvas();
-    window.addEventListener("resize", resizeSmokeCanvas);
-
-    const particles = [];
-    let hue = 180; // Cyan/Blue tho start ayyi rainbow colors maruthundhi
-
-    class SmokeParticle {
-        constructor(x, y, hueVal) {
-            this.x = x;
-            this.y = y;
-            this.size = Math.random() * 16 + 10; // Soft smoke puff size
-            this.speedX = (Math.random() - 0.5) * 2.2; // Sideways drift
-            this.speedY = (Math.random() - 0.8) * 2.2 - 0.6; // Smoke laga paiki lechuthundhi
-            this.hue = hueVal;
-            this.alpha = 0.38; // Soft transparency
-            this.decay = Math.random() * 0.008 + 0.006; // Mellega karigipovadaniki
-            this.growth = Math.random() * 0.65 + 0.45; // Smoke laga peddhaga avvadaniki
-        }
-
-        update() {
-            this.x += this.speedX;
-            this.y += this.speedY;
-            this.size += this.growth;
-            this.alpha -= this.decay;
-        }
-
-        draw() {
-            if (this.alpha <= 0) return;
-            sCtx.save();
-            // Radial gradient tho hard circles lekunda soft smoke cloud vastundhi
-            const gradient = sCtx.createRadialGradient(
-                this.x, this.y, 0,
-                this.x, this.y, this.size
-            );
-            gradient.addColorStop(0, `hsla(${this.hue}, 95%, 55%, ${this.alpha})`);
-            gradient.addColorStop(0.5, `hsla(${(this.hue + 30) % 360}, 90%, 60%, ${this.alpha * 0.5})`);
-            gradient.addColorStop(1, `hsla(${(this.hue + 60) % 360}, 90%, 65%, 0)`);
-
-            sCtx.fillStyle = gradient;
-            sCtx.beginPath();
-            sCtx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-            sCtx.fill();
-            sCtx.restore();
-        }
-    }
-
-    function spawnSmoke(x, y, count = 3) {
-        hue = (hue + 4) % 360; // Smooth ga colors change avuthuntayi
-        for (let i = 0; i < count; i++) {
-            particles.push(new SmokeParticle(x, y, hue));
-        }
-    }
-
-    // Desktop Mouse Move
-    window.addEventListener("mousemove", (e) => {
-        spawnSmoke(e.clientX, e.clientY, 3);
-    }, { passive: true });
-
-    // Mobile Touch Start & Touch Move (Finger drag chesthe smoke ravadaniki)
-    window.addEventListener("touchstart", (e) => {
-        if (e.touches.length > 0) {
-            spawnSmoke(e.touches[0].clientX, e.touches[0].clientY, 5);
-        }
-    }, { passive: true });
-
-    window.addEventListener("touchmove", (e) => {
-        if (e.touches.length > 0) {
-            spawnSmoke(e.touches[0].clientX, e.touches[0].clientY, 4);
-        }
-    }, { passive: true });
-
-    function animateSmoke() {
-        sCtx.clearRect(0, 0, smokeCanvas.width, smokeCanvas.height);
-
-        for (let i = particles.length - 1; i >= 0; i--) {
-            particles[i].update();
-            particles[i].draw();
-
-            if (particles[i].alpha <= 0) {
-                particles.splice(i, 1);
-            }
-        }
-        requestAnimationFrame(animateSmoke);
-    }
-
-    animateSmoke();
-});
 
 /* ==========================================================
    PROJECT ACCORDION TOGGLE CONTROLLER
