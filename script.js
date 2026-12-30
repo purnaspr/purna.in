@@ -25,52 +25,93 @@ if (document.readyState === "complete") {
 ========================================================== */
 document.addEventListener("DOMContentLoaded", () => {
 
-    /* --- A. DOT MATRIX BACKGROUND (WHITE + BLUE DOTS, MOUSE ZOOM) --- */
-    const bgCanvas = document.getElementById("dot-matrix-bg");
+    /* --- A. AURORA MESH BACKGROUND (SOFT GRADIENT + MOUSE GLOW) --- */
+    const bgCanvas = document.getElementById("bg-canvas");
     if (bgCanvas) {
         const bgCtx = bgCanvas.getContext("2d", { alpha: false });
 
-        // Light theme = white bg + blue dots (like the reference), dark theme = same dots on dark bg
-        const BG_THEMES = {
-            light: { bg: [255, 255, 255], dot: [82, 141, 240] },
-            dark:  { bg: [11, 15, 25],   dot: [96, 165, 250] }
+        // Light = cool white with pastel aurora, dark = deep navy with glowing aurora
+        const PALETTES = {
+            light: {
+                base: [247, 249, 253],
+                blobs: [
+                    { color: [126, 182, 255], alpha: 0.42 }, // sky blue
+                    { color: [140, 156, 255], alpha: 0.34 }, // periwinkle
+                    { color: [120, 224, 224], alpha: 0.30 }, // aqua
+                    { color: [197, 166, 255], alpha: 0.34 }, // soft violet
+                    { color: [122, 205, 255], alpha: 0.26 }  // cyan
+                ],
+                glow: { color: [120, 185, 255], alpha: 0.38 }
+            },
+            dark: {
+                base: [8, 12, 22],
+                blobs: [
+                    { color: [37, 99, 235], alpha: 0.46 },
+                    { color: [14, 165, 233], alpha: 0.30 },
+                    { color: [109, 40, 217], alpha: 0.40 },
+                    { color: [13, 148, 136], alpha: 0.26 },
+                    { color: [59, 130, 246], alpha: 0.32 }
+                ],
+                glow: { color: [56, 189, 248], alpha: 0.40 }
+            }
         };
+
+        // Each blob drifts around its base position (fx, fy) with its own rhythm
+        const BLOBS = [
+            { fx: 0.14, fy: 0.16, fr: 0.50, ax: 0.10, ay: 0.08, sx: 0.10, sy: 0.13, ph: 0.0, depth: 0.020 },
+            { fx: 0.82, fy: 0.20, fr: 0.46, ax: 0.09, ay: 0.10, sx: 0.08, sy: 0.11, ph: 1.7, depth: 0.032 },
+            { fx: 0.24, fy: 0.84, fr: 0.48, ax: 0.11, ay: 0.07, sx: 0.07, sy: 0.09, ph: 3.4, depth: 0.026 },
+            { fx: 0.78, fy: 0.86, fr: 0.44, ax: 0.08, ay: 0.09, sx: 0.09, sy: 0.07, ph: 4.9, depth: 0.036 },
+            { fx: 0.50, fy: 0.50, fr: 0.42, ax: 0.14, ay: 0.12, sx: 0.06, sy: 0.08, ph: 2.5, depth: 0.012 }
+        ];
 
         const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-        let spacing = 26;
-        let cols = 0;
-        let rows = 0;
-        let offsetX = 0;
-        let offsetY = 0;
+        let viewW = window.innerWidth;
+        let viewH = window.innerHeight;
+        let viewMax = Math.max(viewW, viewH);
 
-        // Smoothed pointer state (mouse + touch) for the soft zoom trail
+        // Smoothed pointer state (mouse + touch)
         const pointer = { x: -9999, y: -9999, tx: -9999, ty: -9999, strength: 0, targetStrength: 0 };
         let pointerIdleTimer = null;
         let requestStaticRedraw = null;
 
-        // Theme colors are lerped so dark/light switching fades smoothly
         const startsDark = document.body.classList.contains("dark-theme") || localStorage.getItem("portfolio-theme") === "dark";
-        const startPalette = startsDark ? BG_THEMES.dark : BG_THEMES.light;
-        const bgColor = [...startPalette.bg];
-        const dotColor = [...startPalette.dot];
+        let themeMix = startsDark ? 1 : 0; // 0 = light palette, 1 = dark palette
 
-        function resizeDotMatrix() {
-            const width = window.innerWidth;
-            const height = window.innerHeight;
-            const ratio = Math.min(window.devicePixelRatio || 1, 2);
-
-            bgCanvas.width = Math.round(width * ratio);
-            bgCanvas.height = Math.round(height * ratio);
-            bgCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
-
-            spacing = width < 640 ? 21 : width < 1024 ? 23 : 27;
-            cols = Math.ceil(width / spacing) + 1;
-            rows = Math.ceil(height / spacing) + 1;
-            offsetX = (width - (cols - 1) * spacing) / 2;
-            offsetY = (height - (rows - 1) * spacing) / 2;
+        // Soft round blob sprites (pre-rendered once for speed)
+        function makeBlobSprite(rgb) {
+            const size = 256;
+            const sprite = document.createElement("canvas");
+            sprite.width = size;
+            sprite.height = size;
+            const sCtx = sprite.getContext("2d");
+            const grad = sCtx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+            grad.addColorStop(0, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 1)`);
+            grad.addColorStop(0.38, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.6)`);
+            grad.addColorStop(0.72, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.15)`);
+            grad.addColorStop(1, `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0)`);
+            sCtx.fillStyle = grad;
+            sCtx.fillRect(0, 0, size, size);
+            return sprite;
         }
-        resizeDotMatrix();
+
+        const lightSprites = PALETTES.light.blobs.map((blob) => makeBlobSprite(blob.color));
+        const darkSprites = PALETTES.dark.blobs.map((blob) => makeBlobSprite(blob.color));
+        const lightGlowSprite = makeBlobSprite(PALETTES.light.glow.color);
+        const darkGlowSprite = makeBlobSprite(PALETTES.dark.glow.color);
+
+        function resizeBackground() {
+            const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+            viewW = window.innerWidth;
+            viewH = window.innerHeight;
+            viewMax = Math.max(viewW, viewH);
+
+            bgCanvas.width = Math.max(1, Math.round(viewW * ratio));
+            bgCanvas.height = Math.max(1, Math.round(viewH * ratio));
+            bgCtx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        }
+        resizeBackground();
 
         let resizeScheduled = false;
         window.addEventListener("resize", () => {
@@ -78,84 +119,88 @@ document.addEventListener("DOMContentLoaded", () => {
             resizeScheduled = true;
             requestAnimationFrame(() => {
                 resizeScheduled = false;
-                resizeDotMatrix();
-                if (prefersReducedMotion) drawDotMatrix(0);
+                resizeBackground();
+                if (prefersReducedMotion) drawBackground(0);
             });
         });
 
-        // Smooth wave field that decides each dot's size (0 = tiny, 1 = biggest)
-        function waveField(c, r, t) {
-            const a = Math.sin(c * 0.24 + r * 0.11 + t * 0.85);
-            const b = Math.sin(c * 0.11 - r * 0.27 - t * 0.65 + 1.9);
-            const d = Math.sin((c + r) * 0.15 + t * 0.45 + 4.2);
-            const e = Math.sin((c - r) * 0.07 - t * 0.35 + 0.6);
-            const f = a * 0.42 + b * 0.36 + d * 0.14 + e * 0.08;
-            const u = Math.min(1, Math.max(0, 0.5 + 0.9 * f));
-            return u * u * (3 - 2 * u); // smoothstep -> broad plateaus like the video
-        }
-
-        function drawDotMatrix(t) {
-            const width = window.innerWidth;
-            const height = window.innerHeight;
-
-            // Fade palette toward the current theme
-            const palette = document.body.classList.contains("dark-theme") ? BG_THEMES.dark : BG_THEMES.light;
-            for (let i = 0; i < 3; i++) {
-                bgColor[i] += (palette.bg[i] - bgColor[i]) * 0.12;
-                dotColor[i] += (palette.dot[i] - dotColor[i]) * 0.12;
-            }
+        function drawBackground(t) {
+            const targetMix = document.body.classList.contains("dark-theme") ? 1 : 0;
+            themeMix += (targetMix - themeMix) * 0.09;
+            if (Math.abs(targetMix - themeMix) < 0.002) themeMix = targetMix;
 
             // Smooth pointer follow + fade out when idle
-            pointer.x += (pointer.tx - pointer.x) * 0.18;
-            pointer.y += (pointer.ty - pointer.y) * 0.18;
-            pointer.strength += (pointer.targetStrength - pointer.strength) * 0.1;
+            pointer.x += (pointer.tx - pointer.x) * 0.12;
+            pointer.y += (pointer.ty - pointer.y) * 0.12;
+            pointer.strength += (pointer.targetStrength - pointer.strength) * 0.08;
 
-            bgCtx.fillStyle = `rgb(${Math.round(bgColor[0])}, ${Math.round(bgColor[1])}, ${Math.round(bgColor[2])})`;
-            bgCtx.fillRect(0, 0, width, height);
+            const light = PALETTES.light;
+            const dark = PALETTES.dark;
 
-            bgCtx.fillStyle = `rgb(${Math.round(dotColor[0])}, ${Math.round(dotColor[1])}, ${Math.round(dotColor[2])})`;
+            // Base color (fades between light & dark)
+            const r = Math.round(light.base[0] + (dark.base[0] - light.base[0]) * themeMix);
+            const g = Math.round(light.base[1] + (dark.base[1] - light.base[1]) * themeMix);
+            const b = Math.round(light.base[2] + (dark.base[2] - light.base[2]) * themeMix);
+            bgCtx.globalAlpha = 1;
+            bgCtx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+            bgCtx.fillRect(0, 0, viewW, viewH);
 
-            const minR = spacing * 0.055;
-            const maxR = spacing * 0.25;
-            const sigma = spacing * 4.6;                // size of the zoom area around the pointer
-            const sigmaSq2 = 2 * sigma * sigma;
-            const cutoffSq = sigma * sigma * 6.5;       // ignore dots too far from the pointer
-            const zoomAmount = 0.85 * pointer.strength; // "small zoom" boost near the pointer
-            const pointerActive = pointer.strength > 0.01;
+            // Gentle parallax based on pointer position
+            const px = pointer.strength > 0.01 ? (pointer.x / viewW - 0.5) : 0;
+            const py = pointer.strength > 0.01 ? (pointer.y / viewH - 0.5) : 0;
 
-            bgCtx.beginPath();
-            for (let r = 0; r < rows; r++) {
-                const cy = offsetY + r * spacing;
-                for (let c = 0; c < cols; c++) {
-                    const cx = offsetX + c * spacing;
-                    let radius = minR + (maxR - minR) * waveField(c, r, t);
+            for (let i = 0; i < BLOBS.length; i++) {
+                const blob = BLOBS[i];
+                const x = (blob.fx + blob.ax * Math.sin(t * blob.sx + blob.ph) + px * blob.depth) * viewW;
+                const y = (blob.fy + blob.ay * Math.cos(t * blob.sy + blob.ph * 1.3) + py * blob.depth) * viewH;
+                const radius = blob.fr * viewMax * (1 + 0.10 * Math.sin(t * 0.21 + blob.ph));
 
-                    if (pointerActive) {
-                        const dx = cx - pointer.x;
-                        const dy = cy - pointer.y;
-                        const distSq = dx * dx + dy * dy;
-                        if (distSq < cutoffSq) {
-                            radius *= 1 + zoomAmount * Math.exp(-distSq / sigmaSq2);
-                        }
-                    }
+                const left = x - radius;
+                const top = y - radius;
+                const size = radius * 2;
 
-                    bgCtx.moveTo(cx + radius, cy);
-                    bgCtx.arc(cx, cy, radius, 0, Math.PI * 2);
+                const lightAlpha = light.blobs[i].alpha * (1 - themeMix);
+                if (lightAlpha > 0.002) {
+                    bgCtx.globalAlpha = lightAlpha;
+                    bgCtx.drawImage(lightSprites[i], left, top, size, size);
+                }
+                const darkAlpha = dark.blobs[i].alpha * themeMix;
+                if (darkAlpha > 0.002) {
+                    bgCtx.globalAlpha = darkAlpha;
+                    bgCtx.drawImage(darkSprites[i], left, top, size, size);
                 }
             }
-            bgCtx.fill();
+
+            // Soft light that follows the pointer
+            if (pointer.strength > 0.01) {
+                const glowRadius = viewMax * 0.34;
+                const lightGlowAlpha = light.glow.alpha * pointer.strength * (1 - themeMix);
+                const darkGlowAlpha = dark.glow.alpha * pointer.strength * themeMix;
+
+                if (lightGlowAlpha > 0.002) {
+                    bgCtx.globalAlpha = lightGlowAlpha;
+                    bgCtx.drawImage(lightGlowSprite, pointer.x - glowRadius, pointer.y - glowRadius, glowRadius * 2, glowRadius * 2);
+                }
+                if (darkGlowAlpha > 0.002) {
+                    bgCtx.globalAlpha = darkGlowAlpha;
+                    bgCtx.drawImage(darkGlowSprite, pointer.x - glowRadius, pointer.y - glowRadius, glowRadius * 2, glowRadius * 2);
+                }
+            }
+
+            bgCtx.globalAlpha = 1;
         }
 
         // Pointer events (mouse + touch)
         function setPointerTarget(x, y) {
-            if (pointer.strength < 0.02) {
-                // First hover: start right at the cursor (no zoom sweeping across the screen)
+            if (prefersReducedMotion || pointer.strength < 0.02) {
+                // First hover: start right at the cursor
                 pointer.x = x;
                 pointer.y = y;
             }
             pointer.tx = x;
             pointer.ty = y;
             pointer.targetStrength = 1;
+            if (prefersReducedMotion) pointer.strength = 1;
             if (pointerIdleTimer) clearTimeout(pointerIdleTimer);
             if (requestStaticRedraw) requestStaticRedraw();
         }
@@ -164,6 +209,7 @@ document.addEventListener("DOMContentLoaded", () => {
             if (pointerIdleTimer) clearTimeout(pointerIdleTimer);
             pointerIdleTimer = setTimeout(() => {
                 pointer.targetStrength = 0;
+                if (prefersReducedMotion) pointer.strength = 0;
                 if (requestStaticRedraw) requestStaticRedraw();
             }, delay);
         }
@@ -186,26 +232,29 @@ document.addEventListener("DOMContentLoaded", () => {
         window.addEventListener("touchcancel", () => releasePointer(0), { passive: true });
 
         if (prefersReducedMotion) {
-            // Static dots (still zoom with the pointer) but no continuous wave animation
+            // Static aurora (still reacts to pointer) but no continuous animation
             let staticScheduled = false;
             requestStaticRedraw = () => {
                 if (staticScheduled) return;
                 staticScheduled = true;
                 requestAnimationFrame(() => {
                     staticScheduled = false;
-                    drawDotMatrix(0);
+                    drawBackground(0);
                 });
             };
-            drawDotMatrix(0);
-            new MutationObserver(requestStaticRedraw).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+            drawBackground(0);
+            new MutationObserver(() => {
+                themeMix = document.body.classList.contains("dark-theme") ? 1 : 0;
+                requestStaticRedraw();
+            }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
         } else {
-            function animateDotMatrix(now) {
+            function animateBackground(now) {
                 if (!document.hidden) {
-                    drawDotMatrix(now * 0.001);
+                    drawBackground(now * 0.001);
                 }
-                requestAnimationFrame(animateDotMatrix);
+                requestAnimationFrame(animateBackground);
             }
-            requestAnimationFrame(animateDotMatrix);
+            requestAnimationFrame(animateBackground);
         }
     }
 
