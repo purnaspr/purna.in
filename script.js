@@ -1204,8 +1204,6 @@ document.addEventListener("DOMContentLoaded", () => {
    button ripple + magnetic hover
 ========================================================== */
 (function initPremiumInteractions() {
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
     /* 1. Scroll progress bar */
     const progressBar = document.getElementById("scrollProgressBar");
     if (progressBar) {
@@ -1227,8 +1225,10 @@ document.addEventListener("DOMContentLoaded", () => {
         updateProgress();
     }
 
-    /* 2. Scroll reveal + stat count-up + animated language bars */
-    if (!reduceMotion) {
+    /* 2. Scroll reveal + stat count-up + animated language bars
+       Always active (even when OS "Reduce motion" is enabled) so the
+       live animations work on every laptop/browser. */
+    {
         const revealGroups = [
             { selector: ".pipeline-card", stagger: 0 },
             { selector: ".section-header", stagger: 0 },
@@ -1311,7 +1311,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     /* 3. Project card spotlight + subtle 3D tilt (mouse only) */
     const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-    if (!reduceMotion && finePointer) {
+    if (finePointer) {
         document.querySelectorAll(".stack-card-inner").forEach((card) => {
             let rafId = 0;
             let lastEvent = null;
@@ -1348,7 +1348,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const RIPPLE_SELECTOR = ".primary-btn, .secondary-btn, .resume-btn, .submit-btn, .github-acc-btn, .demo-nav-btn, .demo-expand-btn, .theme-toggle-btn, .back-to-top";
     const MAGNETIC_SELECTOR = ".primary-btn, .secondary-btn, .resume-btn, .submit-btn";
 
-    if (!reduceMotion) {
+    {
         document.addEventListener("pointerdown", (e) => {
             if (e.button !== undefined && e.button !== 0) return;
             const target = e.target.closest ? e.target.closest(RIPPLE_SELECTOR) : null;

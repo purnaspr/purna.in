@@ -2596,41 +2596,6 @@ body.dark-theme .stack-card-inner:hover .project-tech span {
     }
 }
 
-@media (prefers-reduced-motion: reduce) {
-    body.reveal-ready .reveal {
-        opacity: 1 !important;
-        animation: none !important;
-        transform: none !important;
-    }
-
-    .pipeline-card::before,
-    .pipeline-flow,
-    .pipeline-live-dot,
-    .pipeline-node-icon {
-        animation: none !important;
-    }
-
-    .pipeline-flow {
-        display: none;
-    }
-
-    .pipeline-node-icon {
-        color: var(--primary);
-        background: rgba(2, 132, 199, 0.08);
-        border-color: rgba(2, 132, 199, 0.35);
-        transform: none !important;
-    }
-
-    .ripple-wave {
-        display: none;
-    }
-
-    .reveal-ready .lang-bars .fill {
-        transition: none;
-        transform: none !important;
-    }
-
-    .stack-card-inner {
-        transition: none !important;
-    }
-}
+/* NOTE: The CI/CD pipeline, scroll reveal, stat count-up and card/button
+   micro-interactions intentionally stay active even when the OS/browser has
+   "Reduce motion" enabled, so the portfolio looks live on every laptop. */
