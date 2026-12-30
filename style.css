@@ -1562,12 +1562,14 @@ body.dark-theme .certificate-card img { border-color: rgba(255, 255, 255, 0.08);
 }
 
 #globeCanvas {
+    display: block;
     width: 100%;
     max-width: 420px;
     height: auto;
     aspect-ratio: 1 / 1;
     border-radius: 50%;
     cursor: grab;
+    touch-action: none; /* Drag to rotate mobile lo page scroll avvakunda */
     filter: drop-shadow(0 0 35px rgba(56, 189, 248, 0.3));
 }
 
