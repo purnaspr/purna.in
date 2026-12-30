@@ -1197,3 +1197,198 @@ document.addEventListener("DOMContentLoaded", () => {
             if (timeoutId) clearTimeout(timeoutId);
         });
 })();
+
+/* ==========================================================
+   PREMIUM INTERACTIONS
+   Scroll progress, reveal, stat count-up, project card tilt,
+   button ripple + magnetic hover
+========================================================== */
+(function initPremiumInteractions() {
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    /* 1. Scroll progress bar */
+    const progressBar = document.getElementById("scrollProgressBar");
+    if (progressBar) {
+        let progressTicking = false;
+        const updateProgress = () => {
+            progressTicking = false;
+            const doc = document.documentElement;
+            const maxScroll = doc.scrollHeight - window.innerHeight;
+            const progress = maxScroll > 0 ? Math.min(1, Math.max(0, window.scrollY / maxScroll)) : 0;
+            progressBar.style.transform = `scaleX(${progress.toFixed(4)})`;
+        };
+        window.addEventListener("scroll", () => {
+            if (progressTicking) return;
+            progressTicking = true;
+            requestAnimationFrame(updateProgress);
+        }, { passive: true });
+        window.addEventListener("resize", updateProgress);
+        window.addEventListener("load", updateProgress);
+        updateProgress();
+    }
+
+    /* 2. Scroll reveal + stat count-up + animated language bars */
+    if (!reduceMotion) {
+        const revealGroups = [
+            { selector: ".pipeline-card", stagger: 0 },
+            { selector: ".section-header", stagger: 0 },
+            { selector: ".about-card", stagger: 0 },
+            { selector: ".about-right .info-card", stagger: 70 },
+            { selector: ".stat-card", stagger: 80 },
+            { selector: ".skill-card", stagger: 32, maxDelay: 320 },
+            { selector: ".learning-card", stagger: 90 },
+            { selector: ".github-custom-card", stagger: 110 },
+            { selector: ".future-card", stagger: 90 },
+            { selector: ".project-accordion-item", stagger: 65 },
+            { selector: ".certificate-card", stagger: 65 },
+            { selector: ".academic-journey-left", stagger: 0 },
+            { selector: ".academic-journey-right", stagger: 100 },
+            { selector: ".contact-globe-box", stagger: 0 },
+            { selector: ".contact-form-card", stagger: 120 },
+            { selector: ".contact-grid .contact-card", stagger: 70 }
+        ];
+
+        const revealEls = [];
+        revealGroups.forEach(({ selector, stagger, maxDelay }) => {
+            document.querySelectorAll(selector).forEach((el, index) => {
+                if (el.classList.contains("reveal")) return;
+                el.classList.add("reveal");
+                const delay = Math.min(index * stagger, maxDelay || 360);
+                if (delay) el.style.setProperty("--reveal-delay", `${delay}ms`);
+                revealEls.push(el);
+            });
+        });
+
+        document.body.classList.add("reveal-ready");
+
+        if ("IntersectionObserver" in window) {
+            const revealObserver = new IntersectionObserver((entries, observer) => {
+                entries.forEach((entry) => {
+                    if (!entry.isIntersecting) return;
+                    entry.target.classList.add("is-visible");
+                    observer.unobserve(entry.target);
+                });
+            }, { threshold: 0.08, rootMargin: "0px 0px -30px 0px" });
+            revealEls.forEach((el) => revealObserver.observe(el));
+        } else {
+            revealEls.forEach((el) => el.classList.add("is-visible"));
+        }
+
+        // Stat numbers count up when they enter the viewport
+        const statNumbers = document.querySelectorAll(".stat-card h2");
+        if (statNumbers.length) {
+            const runCounter = (el) => {
+                const original = el.dataset.countOriginal || el.textContent.trim();
+                el.dataset.countOriginal = original;
+                const match = original.match(/^(\d+)(.*)$/);
+                if (!match) return;
+                const target = parseInt(match[1], 10);
+                const suffix = match[2] || "";
+                const duration = 1400;
+                const startTime = performance.now();
+                const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+                const tick = (now) => {
+                    const p = Math.min(1, (now - startTime) / duration);
+                    el.textContent = `${Math.round(target * easeOut(p))}${suffix}`;
+                    if (p < 1) requestAnimationFrame(tick);
+                    else el.textContent = `${target}${suffix}`;
+                };
+                requestAnimationFrame(tick);
+            };
+
+            if ("IntersectionObserver" in window) {
+                const countObserver = new IntersectionObserver((entries, observer) => {
+                    entries.forEach((entry) => {
+                        if (!entry.isIntersecting) return;
+                        observer.unobserve(entry.target);
+                        runCounter(entry.target);
+                    });
+                }, { threshold: 0.4 });
+                statNumbers.forEach((el) => countObserver.observe(el));
+            }
+        }
+    }
+
+    /* 3. Project card spotlight + subtle 3D tilt (mouse only) */
+    const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    if (!reduceMotion && finePointer) {
+        document.querySelectorAll(".stack-card-inner").forEach((card) => {
+            let rafId = 0;
+            let lastEvent = null;
+
+            const applyTilt = () => {
+                rafId = 0;
+                if (!lastEvent) return;
+                const rect = card.getBoundingClientRect();
+                if (!rect.width || !rect.height) return;
+                const x = Math.min(1, Math.max(0, (lastEvent.clientX - rect.left) / rect.width));
+                const y = Math.min(1, Math.max(0, (lastEvent.clientY - rect.top) / rect.height));
+                const rotateY = (x - 0.5) * 5.2;
+                const rotateX = (0.5 - y) * 4.4;
+                card.style.setProperty("--spot-x", `${(x * 100).toFixed(1)}%`);
+                card.style.setProperty("--spot-y", `${(y * 100).toFixed(1)}%`);
+                card.style.transform = `perspective(1000px) rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg) translateY(-4px)`;
+            };
+
+            card.addEventListener("pointermove", (e) => {
+                if (e.pointerType && e.pointerType !== "mouse") return;
+                lastEvent = e;
+                if (!rafId) rafId = requestAnimationFrame(applyTilt);
+            });
+
+            card.addEventListener("pointerleave", () => {
+                lastEvent = null;
+                if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+                card.style.transform = "";
+            });
+        });
+    }
+
+    /* 4. Button ripple effect + magnetic hover */
+    const RIPPLE_SELECTOR = ".primary-btn, .secondary-btn, .resume-btn, .submit-btn, .github-acc-btn, .demo-nav-btn, .demo-expand-btn, .theme-toggle-btn, .back-to-top";
+    const MAGNETIC_SELECTOR = ".primary-btn, .secondary-btn, .resume-btn, .submit-btn";
+
+    if (!reduceMotion) {
+        document.addEventListener("pointerdown", (e) => {
+            if (e.button !== undefined && e.button !== 0) return;
+            const target = e.target.closest ? e.target.closest(RIPPLE_SELECTOR) : null;
+            if (!target) return;
+            const rect = target.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const size = Math.max(rect.width, rect.height) * 2.1;
+            const wave = document.createElement("span");
+            wave.className = "ripple-wave";
+            wave.style.width = `${size}px`;
+            wave.style.height = `${size}px`;
+            wave.style.left = `${e.clientX - rect.left - size / 2}px`;
+            wave.style.top = `${e.clientY - rect.top - size / 2}px`;
+            target.appendChild(wave);
+            const cleanup = () => wave.remove();
+            wave.addEventListener("animationend", cleanup, { once: true });
+            setTimeout(cleanup, 800);
+        });
+
+        if (finePointer) {
+            document.querySelectorAll(MAGNETIC_SELECTOR).forEach((btn) => {
+                btn.addEventListener("pointerenter", (e) => {
+                    if (e.pointerType && e.pointerType !== "mouse") return;
+                    btn.classList.add("is-magnetic");
+                });
+                btn.addEventListener("pointermove", (e) => {
+                    if (e.pointerType && e.pointerType !== "mouse") return;
+                    const rect = btn.getBoundingClientRect();
+                    if (!rect.width || !rect.height) return;
+                    const x = (e.clientX - rect.left - rect.width / 2) / rect.width;
+                    const y = (e.clientY - rect.top - rect.height / 2) / rect.height;
+                    btn.style.transform = `translate(${(x * 7).toFixed(2)}px, ${(y * 5 - 2).toFixed(2)}px)`;
+                });
+                const resetMagnetic = () => {
+                    btn.style.transform = "";
+                    btn.classList.remove("is-magnetic");
+                };
+                btn.addEventListener("pointerleave", resetMagnetic);
+                btn.addEventListener("pointercancel", resetMagnetic);
+            });
+        }
+    }
+})();

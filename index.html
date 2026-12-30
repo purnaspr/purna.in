@@ -32,6 +32,9 @@
     <canvas id="bg-canvas" aria-hidden="true"></canvas>
     <div class="bg-grain" aria-hidden="true"></div>
 
+    <!-- SCROLL PROGRESS BAR -->
+    <div class="scroll-progress" aria-hidden="true"><span id="scrollProgressBar"></span></div>
+
     <!-- ==========================================================
          SECTION: PRELOADER (100% LAG-FREE DEVOPS INFINITY)
     ========================================================== -->
@@ -232,6 +235,61 @@
                         </div>
 
                         <p class="badge-hint"><i class="fa-solid fa-hand-pointer"></i> Drag or hover card to tilt</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION: LIVE CI/CD PIPELINE ANIMATION -->
+        <section class="pipeline-section" aria-label="Live CI/CD Delivery Pipeline">
+            <div class="container">
+                <div class="pipeline-card">
+                    <div class="pipeline-card-head">
+                        <div class="pipeline-title">
+                            <span class="pipeline-live-dot" aria-hidden="true"></span>
+                            <span>LIVE DELIVERY PIPELINE</span>
+                        </div>
+                        <div class="pipeline-run">build <strong>#247</strong> <span class="pipeline-pass"><i class="fa-solid fa-circle-check"></i> passing</span></div>
+                    </div>
+
+                    <div class="pipeline-track">
+                        <div class="pipeline-rail" aria-hidden="true"><span class="pipeline-flow"></span></div>
+
+                        <div class="pipeline-node" style="--i: 0">
+                            <div class="pipeline-node-icon"><i class="fa-solid fa-code"></i></div>
+                            <span class="pipeline-node-name">Code</span>
+                            <span class="pipeline-node-sub">Git Push</span>
+                        </div>
+
+                        <div class="pipeline-node" style="--i: 1">
+                            <div class="pipeline-node-icon"><i class="fa-solid fa-hammer"></i></div>
+                            <span class="pipeline-node-name">Build</span>
+                            <span class="pipeline-node-sub">Maven</span>
+                        </div>
+
+                        <div class="pipeline-node" style="--i: 2">
+                            <div class="pipeline-node-icon"><i class="fa-solid fa-vial"></i></div>
+                            <span class="pipeline-node-name">Test</span>
+                            <span class="pipeline-node-sub">SonarQube</span>
+                        </div>
+
+                        <div class="pipeline-node" style="--i: 3">
+                            <div class="pipeline-node-icon"><i class="fa-brands fa-docker"></i></div>
+                            <span class="pipeline-node-name">Docker</span>
+                            <span class="pipeline-node-sub">Image Push</span>
+                        </div>
+
+                        <div class="pipeline-node" style="--i: 4">
+                            <div class="pipeline-node-icon"><i class="fa-solid fa-cubes"></i></div>
+                            <span class="pipeline-node-name">Kubernetes</span>
+                            <span class="pipeline-node-sub">Rolling Update</span>
+                        </div>
+
+                        <div class="pipeline-node" style="--i: 5">
+                            <div class="pipeline-node-icon"><i class="fa-solid fa-rocket"></i></div>
+                            <span class="pipeline-node-name">Deploy</span>
+                            <span class="pipeline-node-sub">Zero Downtime</span>
+                        </div>
                     </div>
                 </div>
             </div>

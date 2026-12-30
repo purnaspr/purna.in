@@ -2154,7 +2154,483 @@ body.dark-theme .bg-grain {
 }
 
 /* Mee main sections canvas paina kanipinchadaniki */
-header, section, footer, .hero, nav {
+section, footer, .hero {
     position: relative;
     z-index: 1;
+}
+
+header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 999;
+}
+
+nav {
+    position: relative;
+}
+
+html {
+    scroll-padding-top: 86px;
+}
+
+/* ==========================================================
+   LIVE CI/CD PIPELINE ANIMATION
+========================================================== */
+.pipeline-section {
+    padding: 8px 0 18px;
+}
+
+.pipeline-card {
+    position: relative;
+    overflow: hidden;
+    padding: 22px 34px 26px;
+    border-radius: 26px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: blur(25px) saturate(190%);
+    -webkit-backdrop-filter: blur(25px) saturate(190%);
+}
+
+.pipeline-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(110deg, transparent 25%, rgba(56, 189, 248, 0.10) 50%, transparent 75%);
+    transform: translateX(-100%);
+    animation: pipelineSweep 6.5s ease-in-out infinite;
+    pointer-events: none;
+}
+
+.pipeline-card-head {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 24px;
+    font-family: var(--font-heading);
+}
+
+.pipeline-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    letter-spacing: 1.7px;
+    color: var(--text-sub);
+}
+
+.pipeline-live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #22C55E;
+    flex: none;
+    animation: pipelineDotPulse 2s ease-out infinite;
+}
+
+.pipeline-run {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.76rem;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+    color: var(--text-sub);
+}
+
+.pipeline-run strong {
+    color: var(--text-pure);
+    font-weight: 700;
+}
+
+.pipeline-pass {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: #16A34A;
+    font-weight: 700;
+}
+
+body.dark-theme .pipeline-pass {
+    color: #4ADE80;
+}
+
+.pipeline-track {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+}
+
+.pipeline-rail {
+    position: absolute;
+    left: 8.333%;
+    right: 8.333%;
+    top: 25px;
+    height: 2px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: linear-gradient(90deg, rgba(2, 132, 199, 0.12), rgba(2, 132, 199, 0.34), rgba(2, 132, 199, 0.12));
+}
+
+body.dark-theme .pipeline-rail {
+    background: linear-gradient(90deg, rgba(56, 189, 248, 0.12), rgba(56, 189, 248, 0.38), rgba(56, 189, 248, 0.12));
+}
+
+.pipeline-flow {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 32%;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, transparent, #38BDF8 35%, #FFFFFF 50%, #38BDF8 65%, transparent);
+    filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.9));
+    transform: translateX(-110%);
+    animation: pipelineFlow 3.6s linear infinite;
+}
+
+.pipeline-node {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 5px;
+}
+
+.pipeline-node-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    color: var(--text-sub);
+    background: var(--card-bg-solid);
+    border: 1px solid rgba(2, 132, 199, 0.18);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    margin-bottom: 4px;
+    animation: pipelineNodeActive 3.6s ease-in-out infinite;
+    animation-delay: calc(var(--i, 0) * 0.5s);
+}
+
+body.dark-theme .pipeline-node-icon {
+    border-color: rgba(255, 255, 255, 0.12);
+}
+
+.pipeline-node-name {
+    font-family: var(--font-heading);
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-pure);
+}
+
+.pipeline-node-sub {
+    font-size: 0.7rem;
+    letter-spacing: 0.2px;
+    color: var(--text-muted, var(--text-sub));
+}
+
+@keyframes pipelineSweep {
+    0% { transform: translateX(-100%); }
+    55%, 100% { transform: translateX(100%); }
+}
+
+@keyframes pipelineDotPulse {
+    0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.55); }
+    70%, 100% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); }
+}
+
+@keyframes pipelineFlow {
+    0% { transform: translateX(-110%); }
+    100% { transform: translateX(330%); }
+}
+
+@keyframes pipelineNodeActive {
+    0%, 34%, 100% {
+        transform: translateY(0) scale(1);
+        background: var(--card-bg-solid);
+        color: var(--text-sub);
+        border-color: rgba(2, 132, 199, 0.18);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+    }
+    6%, 22% {
+        transform: translateY(-5px) scale(1.08);
+        background: var(--primary);
+        color: #FFFFFF;
+        border-color: var(--primary);
+        box-shadow: 0 10px 24px rgba(2, 132, 199, 0.42), 0 0 0 6px rgba(2, 132, 199, 0.12);
+    }
+}
+
+/* ==========================================================
+   SCROLL REVEAL + ANIMATED PROGRESS BARS
+========================================================== */
+body.reveal-ready .reveal {
+    opacity: 0;
+}
+
+body.reveal-ready .reveal.is-visible {
+    animation: revealUp 0.72s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--reveal-delay, 0ms);
+}
+
+@keyframes revealUp {
+    from { opacity: 0; transform: translateY(26px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.reveal-ready .lang-bars .fill {
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal-ready .github-custom-card.is-visible .lang-bars .fill {
+    transform: scaleX(1);
+}
+
+.reveal-ready .lang-bars .lang-item:nth-child(1) .fill { transition-delay: 0.12s; }
+.reveal-ready .lang-bars .lang-item:nth-child(2) .fill { transition-delay: 0.24s; }
+.reveal-ready .lang-bars .lang-item:nth-child(3) .fill { transition-delay: 0.36s; }
+.reveal-ready .lang-bars .lang-item:nth-child(4) .fill { transition-delay: 0.48s; }
+
+/* ==========================================================
+   PROJECT CARD MICRO-INTERACTIONS (SPOTLIGHT + TILT)
+========================================================== */
+.stack-card-inner {
+    isolation: isolate;
+    overflow: hidden;
+    will-change: transform;
+    transition: transform 0.18s ease-out, box-shadow 0.35s ease, border-color 0.35s ease !important;
+}
+
+.stack-card-inner::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(420px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(56, 189, 248, 0.20), rgba(99, 102, 241, 0.09) 40%, transparent 68%);
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    pointer-events: none;
+    z-index: -1;
+}
+
+body.dark-theme .stack-card-inner::before {
+    background: radial-gradient(420px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(56, 189, 248, 0.24), rgba(99, 102, 241, 0.12) 42%, transparent 70%);
+}
+
+.stack-card-inner:hover::before {
+    opacity: 1;
+}
+
+.stack-card-inner:hover {
+    border-color: rgba(2, 132, 199, 0.35) !important;
+    box-shadow: var(--glass-shadow-hover) !important;
+}
+
+body.dark-theme .stack-card-inner:hover {
+    border-color: rgba(56, 189, 248, 0.35) !important;
+}
+
+.stack-card-inner .project-tech span {
+    transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease, transform 0.25s ease;
+}
+
+.stack-card-inner:hover .project-tech span {
+    color: var(--primary);
+    border-color: rgba(2, 132, 199, 0.35);
+    background: rgba(2, 132, 199, 0.07);
+    transform: translateY(-1px);
+}
+
+body.dark-theme .stack-card-inner:hover .project-tech span {
+    border-color: rgba(56, 189, 248, 0.35);
+    background: rgba(56, 189, 248, 0.09);
+}
+
+/* ==========================================================
+   SCROLL PROGRESS BAR + ACTIVE NAV UNDERLINE
+========================================================== */
+.scroll-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    z-index: 10000;
+    pointer-events: none;
+    background: transparent;
+}
+
+#scrollProgressBar {
+    display: block;
+    width: 100%;
+    height: 100%;
+    transform-origin: 0 50%;
+    transform: scaleX(0);
+    background: linear-gradient(90deg, #0284C7, #38BDF8 48%, #6366F1);
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.55);
+    will-change: transform;
+}
+
+.nav-links a {
+    position: relative;
+}
+
+.nav-links a::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -2px;
+    height: 2px;
+    margin-top: 0;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--primary), #6366F1);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-links a:hover::after,
+.nav-links a.active::after {
+    margin-top: 0;
+    background: linear-gradient(90deg, var(--primary), #6366F1);
+    transform: scaleX(1);
+}
+
+@media (max-width: 992px) {
+    .nav-links a::after {
+        left: 50%;
+        right: auto;
+        bottom: 8px;
+        width: 42px;
+        margin-left: -21px;
+    }
+}
+
+/* ==========================================================
+   BUTTON RIPPLE + MAGNETIC HOVER
+========================================================== */
+.primary-btn,
+.secondary-btn,
+.resume-btn,
+.submit-btn,
+.github-acc-btn,
+.theme-toggle-btn,
+.back-to-top,
+.demo-nav-btn,
+.demo-expand-btn {
+    position: relative;
+    overflow: hidden;
+}
+
+.ripple-wave {
+    position: absolute;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.28;
+    transform: scale(0);
+    pointer-events: none;
+    animation: rippleExpand 0.65s ease-out forwards;
+}
+
+@keyframes rippleExpand {
+    0% { transform: scale(0); opacity: 0.32; }
+    100% { transform: scale(1); opacity: 0; }
+}
+
+.is-magnetic {
+    transition: transform 0.12s ease-out, background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease !important;
+}
+
+/* Pipeline & micro-interaction responsive tweaks */
+@media (max-width: 768px) {
+    .pipeline-section {
+        padding: 6px 0 14px;
+    }
+
+    .pipeline-card {
+        padding: 20px 18px 22px;
+    }
+
+    .pipeline-card-head {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        margin-bottom: 20px;
+    }
+
+    .pipeline-track {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px 6px;
+    }
+
+    .pipeline-rail {
+        display: none;
+    }
+
+    .pipeline-node-icon {
+        width: 46px;
+        height: 46px;
+        font-size: 1rem;
+    }
+
+    .pipeline-node-name {
+        font-size: 0.84rem;
+    }
+
+    .pipeline-node-sub {
+        font-size: 0.67rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.reveal-ready .reveal {
+        opacity: 1 !important;
+        animation: none !important;
+        transform: none !important;
+    }
+
+    .pipeline-card::before,
+    .pipeline-flow,
+    .pipeline-live-dot,
+    .pipeline-node-icon {
+        animation: none !important;
+    }
+
+    .pipeline-flow {
+        display: none;
+    }
+
+    .pipeline-node-icon {
+        color: var(--primary);
+        background: rgba(2, 132, 199, 0.08);
+        border-color: rgba(2, 132, 199, 0.35);
+        transform: none !important;
+    }
+
+    .ripple-wave {
+        display: none;
+    }
+
+    .reveal-ready .lang-bars .fill {
+        transition: none;
+        transform: none !important;
+    }
+
+    .stack-card-inner {
+        transition: none !important;
+    }
 }
