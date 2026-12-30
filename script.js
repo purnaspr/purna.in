@@ -1125,3 +1125,75 @@ document.addEventListener("DOMContentLoaded", () => {
         window.addEventListener("resize", resize);
     }
 })();
+
+/* ==========================================================
+   LIVE VISITOR COUNTER (Abacus — free serverless counter)
+   Each page visit increments the global count by 1.
+========================================================== */
+(function initVisitorCounter() {
+    const box = document.getElementById("visitorCounter");
+    const countEl = document.getElementById("visitorCount");
+    if (!box || !countEl) return;
+
+    const COUNTER_URL = "https://abacus.jasoncameron.dev/hit/purnaspr-portfolio/site-visits";
+    const CACHE_KEY = "purna_portfolio_views";
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const format = (n) => Number(n).toLocaleString("en-US");
+
+    const animateCount = (from, to) => {
+        if (reduceMotion || !Number.isFinite(from) || from < 0 || from >= to || to - from > 200) {
+            countEl.textContent = format(to);
+            return;
+        }
+        const start = performance.now();
+        const duration = 900;
+        const tick = (now) => {
+            const p = Math.min(1, (now - start) / duration);
+            const eased = 1 - Math.pow(1 - p, 3);
+            countEl.textContent = format(Math.round(from + (to - from) * eased));
+            if (p < 1) requestAnimationFrame(tick);
+        };
+        requestAnimationFrame(tick);
+    };
+
+    // Show the last known count instantly (offline-friendly), then refresh live
+    let cached = -1;
+    try {
+        const saved = Number(localStorage.getItem(CACHE_KEY));
+        if (Number.isFinite(saved) && saved > 0) {
+            cached = saved;
+            countEl.textContent = format(saved);
+        }
+    } catch (err) {}
+
+    const controller = ("AbortController" in window) ? new AbortController() : null;
+    const timeoutId = controller ? setTimeout(() => controller.abort(), 8000) : null;
+
+    fetch(COUNTER_URL, {
+        method: "GET",
+        cache: "no-store",
+        signal: controller ? controller.signal : undefined
+    })
+        .then((res) => {
+            if (!res.ok) throw new Error("Counter HTTP " + res.status);
+            return res.json();
+        })
+        .then((data) => {
+            const value = Number(data && data.value);
+            if (!Number.isFinite(value) || value < 0) throw new Error("Invalid counter value");
+            try { localStorage.setItem(CACHE_KEY, String(value)); } catch (err) {}
+            box.classList.add("is-live");
+            box.classList.remove("is-offline");
+            box.setAttribute("aria-label", "Portfolio views: " + format(value));
+            animateCount(cached >= 0 ? cached : Math.max(0, value - 1), value);
+        })
+        .catch(() => {
+            box.classList.add("is-offline");
+            if (cached < 0) countEl.textContent = "—";
+            box.setAttribute("aria-label", cached >= 0 ? "Portfolio views: " + format(cached) : "Portfolio views unavailable");
+        })
+        .finally(() => {
+            if (timeoutId) clearTimeout(timeoutId);
+        });
+})();
